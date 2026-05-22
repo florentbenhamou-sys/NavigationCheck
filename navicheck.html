@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NaviCheck</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NaviCheck">
+<meta name="theme-color" content="#0d2137">
+<style>
+:root{
+  --navy:#0d2137;--ocean:#1a4a7a;--sky:#2980b9;--wave:#3498db;
+  --foam:#e8f4fd;--sand:#f0f4f8;--coral:#e74c3c;--green:#27ae60;
+  --gold:#f39c12;--text:#2c3e50;--muted:#7f8c8d;--border:#dee2e6;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--sand);color:var(--text);height:100dvh;overflow:hidden;
+  display:flex;flex-direction:column}
+
+/* ── Header ── */
+.hdr{background:linear-gradient(135deg,var(--navy),var(--ocean));color:#fff;
+  padding:calc(var(--st) + 10px) 16px 10px;display:flex;align-items:center;
+  gap:10px;flex-shrink:0}
+.hdr h1{font-size:1.15rem;font-weight:700;letter-spacing:.5px}
+.hdr small{font-size:.68rem;opacity:.7;display:block}
+
+/* ── Scroll area ── */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* ── Tabs ── */
+.page{display:none;padding:14px}
+.page.on{display:block}
+
+/* ── Bottom nav ── */
+.nav{background:#fff;border-top:1px solid var(--border);display:flex;
+  padding-bottom:var(--sb);flex-shrink:0}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 4px;
+  cursor:pointer;border:none;background:none;color:var(--muted);font-size:.62rem;
+  gap:2px;transition:color .2s}
+.nb.on{color:var(--sky)}
+.nb svg{width:22px;height:22px}
+
+/* ── Cards ── */
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;
+  box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card-title{font-size:.75rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+
+/* ── Outing buttons ── */
+.og{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ob{background:linear-gradient(135deg,var(--navy),var(--ocean));color:#fff;
+  border:none;border-radius:14px;padding:18px 10px;cursor:pointer;text-align:center;
+  box-shadow:0 4px 12px rgba(13,33,55,.2);transition:transform .1s}
+.ob:active{transform:scale(.97)}
+.ob.flu{background:linear-gradient(135deg,#1a5c3a,#27ae60)}
+.ob .oi{font-size:1.8rem;margin-bottom:6px}
+.ob .ot{font-size:.88rem;font-weight:700}
+.ob .os{font-size:.68rem;opacity:.8;margin-top:2px}
+
+/* ── Active banner ── */
+.abanner{background:linear-gradient(135deg,var(--sky),#1abc9c);color:#fff;
+  border-radius:12px;padding:12px 14px;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between}
+.abanner .al{font-size:.68rem;opacity:.8}
+.abanner .at{font-size:.95rem;font-weight:700}
+.abanner .ad{font-size:.72rem;opacity:.8}
+.abb{background:#fff;color:var(--sky);border:none;border-radius:8px;
+  padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer;
+  display:block;margin-bottom:4px}
+.abb.red{background:rgba(231,76,60,.12);color:var(--coral)}
+
+/* ── Progress ── */
+.pb{background:var(--border);border-radius:99px;height:5px;overflow:hidden;margin:6px 0}
+.pf{height:100%;background:linear-gradient(90deg,var(--sky),var(--green));
+  border-radius:99px;transition:width .3s}
+.pt{font-size:.72rem;color:var(--muted);text-align:right}
+
+/* ── Section header ── */
+.sh{display:flex;align-items:center;gap:8px;padding:10px 0 5px;
+  cursor:pointer;user-select:none;-webkit-user-select:none}
+.sh .st{font-size:.88rem;font-weight:600;flex:1}
+.sh .sc{font-size:.72rem;color:var(--muted);background:var(--foam);
+  padding:2px 7px;border-radius:99px}
+.sh .sv{color:var(--muted);font-size:.72rem;transition:transform .2s}
+.sh .sv.o{transform:rotate(90deg)}
+.si{display:none}
+.si.o{display:block}
+
+/* ── Check items ── */
+.ci{display:flex;align-items:flex-start;gap:11px;padding:9px 0;
+  border-bottom:1px solid var(--border);cursor:pointer}
+.ci:last-child{border-bottom:none}
+.cb{width:21px;height:21px;border:2px solid var(--border);border-radius:6px;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;margin-top:1px}
+.ci.ck .cb{background:var(--green);border-color:var(--green)}
+.ci.ck .cb::after{content:'✓';color:#fff;font-size:12px;font-weight:700}
+.cl{flex:1;font-size:.845rem;line-height:1.45;transition:color .15s}
+.ci.ck .cl{color:var(--muted);text-decoration:line-through}
+.ci.mand .cl::after{content:' ★';color:var(--coral);font-size:.68rem}
+
+/* ── Complete banner ── */
+.done{background:linear-gradient(135deg,var(--green),#1abc9c);color:#fff;
+  border-radius:12px;padding:16px;margin-bottom:12px;text-align:center}
+.done .di{font-size:2.2rem;margin-bottom:4px}
+.done h2{font-size:1.05rem;font-weight:700}
+.done p{font-size:.78rem;opacity:.9;margin-top:3px}
+
+/* ── Buttons ── */
+.btn{border:none;border-radius:10px;padding:11px;font-size:.875rem;
+  font-weight:600;cursor:pointer;width:100%;transition:opacity .2s}
+.btn:active{opacity:.8}
+.btn-r{background:var(--coral);color:#fff}
+.btn-g{background:var(--green);color:#fff}
+
+/* ── History ── */
+.hi{display:flex;align-items:center;gap:11px;padding:9px 0;
+  border-bottom:1px solid var(--border)}
+.hi:last-child{border-bottom:none}
+.ht{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;flex-shrink:0}
+.ht.cot{background:var(--foam)}
+.ht.flu{background:#dcfce7}
+.hti{flex:1}
+.hti .hn{font-size:.85rem;font-weight:600}
+.hti .hd{font-size:.72rem;color:var(--muted)}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}
+.empty .ei{font-size:2.8rem;margin-bottom:10px}
+.empty p{font-size:.84rem}
+
+/* ── Divider ── */
+.div{font-size:.72rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;margin:14px 0 7px}
+
+/* ── Ref cards ── */
+.rc{background:#fff;border-radius:12px;margin-bottom:9px;overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rh{display:flex;align-items:center;gap:9px;padding:13px 14px;
+  cursor:pointer;user-select:none;-webkit-user-select:none}
+.ri{font-size:1.2rem}
+.rt{flex:1;font-size:.9rem;font-weight:600}
+.rtag{font-size:.62rem;padding:2px 7px;border-radius:99px;font-weight:600}
+.rtag.c{background:#dbeafe;color:var(--ocean)}
+.rtag.f{background:#dcfce7;color:#166534}
+.rtag.b{background:#fef3c7;color:#92400e}
+.rv{color:var(--muted);font-size:.72rem;transition:transform .2s}
+.rv.o{transform:rotate(90deg)}
+.rb{display:none;padding:0 14px 14px;border-top:1px solid var(--foam)}
+.rb.o{display:block}
+
+/* ── Ref body content ── */
+.rb h3{font-size:.82rem;font-weight:700;color:var(--ocean);
+  margin:14px 0 7px;padding-bottom:3px;border-bottom:2px solid var(--foam)}
+.rb h3:first-child{margin-top:10px}
+.rb p{font-size:.8rem;line-height:1.6;margin-bottom:7px}
+.rb ul,.rb ol{padding-left:15px;margin-bottom:9px}
+.rb li{font-size:.8rem;line-height:1.6;margin-bottom:2px}
+.rb strong{color:var(--navy)}
+.alert{background:#fff8e1;border-left:3px solid var(--gold);
+  padding:7px 9px;border-radius:0 6px 6px 0;font-size:.78rem;margin:7px 0}
+.info{background:var(--foam);border-left:3px solid var(--sky);
+  padding:7px 9px;border-radius:0 6px 6px 0;font-size:.78rem;margin:7px 0}
+.danger{background:#fee2e2;border-left:3px solid var(--coral);
+  padding:7px 9px;border-radius:0 6px 6px 0;font-size:.78rem;margin:7px 0}
+
+/* ── Balisage grid ── */
+.bg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}
+.bc{border-radius:8px;padding:9px;font-size:.72rem;text-align:center}
+.bc .bn{font-weight:700;margin:3px 0 2px}
+.bc .bd{font-size:.68rem;opacity:.9;line-height:1.4}
+.b-r{background:#fee2e2;color:#991b1b}
+.b-g{background:#dcfce7;color:#166534}
+.b-dk{background:#1e293b;color:#fbbf24}
+.b-y{background:#fef3c7;color:#92400e}
+
+/* ── Feux table ── */
+.ft{width:100%;border-collapse:collapse;font-size:.76rem;margin:7px 0}
+.ft th{background:var(--navy);color:#fff;padding:5px 7px;text-align:left}
+.ft td{padding:5px 7px;border-bottom:1px solid var(--border)}
+.ft tr:nth-child(even) td{background:var(--foam)}
+.fc{font-weight:700;color:var(--ocean);font-family:monospace}
+
+/* ── Warning ── */
+.warn{background:linear-gradient(135deg,#f39c12,#e67e22);color:#fff;
+  border-radius:9px;padding:9px 12px;font-size:.78rem;margin-bottom:10px;
+  display:flex;gap:7px}
+
+/* ── Nav diagrams ── */
+.navd{background:#eef6ff;border-radius:8px;padding:8px;margin:9px 0;overflow:hidden}
+.navd>svg{width:100%;display:block}
+.buoys{display:flex;gap:6px;overflow-x:auto;padding:5px 1px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.buoys::-webkit-scrollbar{display:none}
+.buoy-item{flex-shrink:0}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:calc(68px + var(--sb));left:50%;
+  transform:translateX(-50%) translateY(15px);background:var(--navy);
+  color:#fff;padding:9px 18px;border-radius:99px;font-size:.8rem;
+  font-weight:500;opacity:0;transition:all .3s;pointer-events:none;
+  white-space:nowrap;z-index:9999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <span style="font-size:1.4rem">⚓</span>
+  <div><h1>NaviCheck</h1><small>Permis Côtier &amp; Fluvial</small></div>
+</div>
+
+<div class="scroll" id="scroll">
+
+  <!-- PAGE: ACCUEIL -->
+  <div class="page on" id="pg-home">
+    <div id="act-banner"></div>
+    <div class="card">
+      <div class="card-title">Nouvelle Sortie</div>
+      <div class="og">
+        <button class="ob" onclick="startOut('cot')">
+          <div class="oi">⚓</div>
+          <div class="ot">Côtier</div>
+          <div class="os">2–6 milles</div>
+        </button>
+        <button class="ob flu" onclick="startOut('flu')">
+          <div class="oi">🏞️</div>
+          <div class="ot">Fluvial</div>
+          <div class="os">Voies intérieures</div>
+        </button>
+      </div>
+      <div class="warn">⚠️<span>Consultez la météo avant toute sortie. VHF CH16 en veille permanente.</span></div>
+    </div>
+    <div class="div">Historique</div>
+    <div class="card" style="padding:8px 14px" id="hist"></div>
+  </div>
+
+  <!-- PAGE: CHECKLIST -->
+  <div class="page" id="pg-chk">
+    <div id="chk-body">
+      <div class="empty"><div class="ei">📋</div>
+        <p>Lancez une sortie depuis l'accueil<br>pour afficher la checklist</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: FICHES -->
+  <div class="page" id="pg-docs">
+    <div class="div" style="margin-top:2px">Côtier &amp; Général</div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">📖</span><span class="rt">RIPAM — Règles de priorité</span>
+        <span class="rtag c">Côtier</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-ripam"></div>
+    </div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">🔴</span><span class="rt">Balisage maritime AISM (Région A)</span>
+        <span class="rtag c">Côtier</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-bal"></div>
+    </div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">💡</span><span class="rt">Livre des feux — Caractéristiques</span>
+        <span class="rtag c">Côtier</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-feux"></div>
+    </div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">📡</span><span class="rt">Instructions nautiques &amp; Sécurité</span>
+        <span class="rtag c">Côtier</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-naut"></div>
+    </div>
+
+    <div class="div">Fluvial</div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">🏞️</span><span class="rt">Signalisation fluviale (CEVNI/VNF)</span>
+        <span class="rtag f">Fluvial</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-flu"></div>
+    </div>
+
+    <div class="rc">
+      <div class="rh" onclick="togRef(this)">
+        <span class="ri">🚪</span><span class="rt">Écluses — Signaux &amp; Procédure</span>
+        <span class="rtag f">Fluvial</span><span class="rv">▶</span>
+      </div>
+      <div class="rb" id="r-ecl"></div>
+    </div>
+
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<nav class="nav">
+  <button class="nb on" id="nb-home" onclick="goTab('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>Accueil
+  </button>
+  <button class="nb" id="nb-chk" onclick="goTab('chk')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="9 11 12 14 22 4"/>
+      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+    </svg>Checklist
+  </button>
+  <button class="nb" id="nb-docs" onclick="goTab('docs')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+    </svg>Fiches
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+// DATA — CHECKLISTS
+// ════════════════════════════════════════════════
+const CL = {
+  cot:{title:"Navigation Côtière",emoji:"⚓",sections:[
+    {id:"doc",title:"📄 Documents obligatoires",items:[
+      {id:"permis",t:"Permis bateau côtier",m:1},
+      {id:"cni",t:"Pièce d'identité",m:1},
+      {id:"ripam",t:"RIPAM à bord",m:1},
+      {id:"carte",t:"Carte(s) marine(s) couvrant la zone",m:1},
+      {id:"balbk",t:"Document système de balisage",m:1},
+      {id:"assur",t:"Assurance navire",m:1},
+      {id:"franc",t:"Acte de francisation / carte de circulation",m:1}
+    ]},
+    {id:"sec",title:"🦺 Sécurité",items:[
+      {id:"gilet",t:"Gilets (1 par pers. + 1 supplémentaire)",m:1},
+      {id:"fusee",t:"Fusées (2 rouges main + 2 parachutes)",m:1},
+      {id:"extc",t:"Extincteur(s) en état",m:1},
+      {id:"anneau",t:"Anneau de sauvetage avec ligne",m:0},
+      {id:"pompe",t:"Pompe de cale manuelle",m:0},
+      {id:"seau",t:"Seau avec garcette",m:0},
+      {id:"pharm",t:"Trousse de premiers secours",m:0}
+    ]},
+    {id:"nav",title:"🧭 Navigation",items:[
+      {id:"compas",t:"Boussole / compas fonctionnel",m:1},
+      {id:"gps",t:"GPS avec carte à jour",m:0},
+      {id:"vhf",t:"VHF marine sur CH16",m:0},
+      {id:"lampe",t:"Lampe torche / phare de signalisation",m:0},
+      {id:"feux",t:"Feux de navigation fonctionnels",m:0}
+    ]},
+    {id:"met",title:"🌤️ Météo & Situation",items:[
+      {id:"meteo",t:"Bulletin météo marine consulté (3250)",m:1},
+      {id:"nbpers",t:"Nombre de personnes à bord noté",m:1},
+      {id:"plan",t:"Plan de sortie laissé à terre",m:0},
+      {id:"cross",t:"CROSS informé si navigation risquée",m:0}
+    ]},
+    {id:"nav2",title:"⛵ Navire",items:[
+      {id:"carb",t:"Carburant vérifié (réserve suffisante)",m:1},
+      {id:"huile",t:"Niveau d'huile moteur",m:0},
+      {id:"amar",t:"Amarres et pare-battages à bord",m:0},
+      {id:"ancre",t:"Ancre et ligne d'ancre",m:0}
+    ]}
+  ]},
+  flu:{title:"Navigation Fluviale",emoji:"🏞️",sections:[
+    {id:"docf",title:"📄 Documents",items:[
+      {id:"perff",t:"Permis bateau (fluvial ou côtier valide)",m:1},
+      {id:"cnif",t:"Pièce d'identité",m:1},
+      {id:"titref",t:"Titre de navigation / acte de francisation",m:1},
+      {id:"assurf",t:"Assurance responsabilité civile",m:1},
+      {id:"vnf",t:"Vignette / carte VNF à jour (si applicable)",m:0}
+    ]},
+    {id:"secf",title:"🦺 Sécurité",items:[
+      {id:"giletf",t:"Gilets (1 par personne)",m:1},
+      {id:"extf",t:"Extincteur en état",m:1},
+      {id:"gaffe",t:"Crosse / gaffe",m:0},
+      {id:"lsauv",t:"Ligne de sauvetage",m:0},
+      {id:"pharmf",t:"Trousse de premiers secours",m:0}
+    ]},
+    {id:"navf",title:"🗺️ Navigation",items:[
+      {id:"cartefl",t:"Carte fluviale de la zone",m:1},
+      {id:"eclguide",t:"Guide des écluses / hauteurs des ponts",m:0},
+      {id:"tel",t:"Téléphone chargé",m:0},
+      {id:"vhff",t:"VHF (si recommandé sur la voie)",m:0}
+    ]},
+    {id:"navf2",title:"⛵ Navire",items:[
+      {id:"carbf",t:"Carburant vérifié",m:1},
+      {id:"amarf",t:"Amarres (avant, arrière, spring)",m:1},
+      {id:"parebat",t:"Pare-battages (écluses !)",m:1},
+      {id:"ancref",t:"Ancre fluviale",m:0},
+      {id:"feuxf",t:"Feux de navigation (si nuit)",m:0}
+    ]},
+    {id:"ecl",title:"🚪 Écluses & Voies",items:[
+      {id:"procecl",t:"Procédure d'éclusage connue",m:0},
+      {id:"ponts",t:"Hauteur des ponts vérifiée (tirant d'air)",m:0},
+      {id:"etiage",t:"Conditions étiage / crue vérifiées",m:0},
+      {id:"horaires",t:"Horaires d'ouverture des écluses",m:0}
+    ]}
+  ]}
+};
+
+// ════════════════════════════════════════════════
+// DATA — FICHES RÉFLEXES
+// ════════════════════════════════════════════════
+const REFS = {
+"r-ripam":`
+<h3>Règle 5 — Veille</h3>
+<p>Tout navire maintient en permanence une <strong>veille visuelle et auditive</strong> par tous moyens disponibles (vue, ouïe, radar, AIS…).</p>
+<h3>Règle 6 — Vitesse de sécurité</h3>
+<p>Toujours maintenir une vitesse permettant d'éviter un abordage et de s'arrêter dans un délai approprié. Tenir compte : visibilité, trafic, vent, courant, tirant d'eau.</p>
+<h3>Règle 8 — Manœuvre pour éviter</h3>
+<ul>
+<li>Toute manœuvre doit être <strong>ample, faite à temps</strong>, franchement exécutée</li>
+<li>Réduire la vitesse, stopper ou culer si nécessaire</li>
+<li>Ne pas créer une nouvelle situation dangereuse</li>
+</ul>
+<h3>Règle 9 — Chenal étroit</h3>
+<p>Naviguer aussi près que possible du <strong>bord tribord</strong> du chenal. Les navires de moins de 20m ou à voile ne gênent pas les navires ne pouvant naviguer qu'en chenal.</p>
+<h3>Priorités entre navires — Règles 13 à 17</h3>
+<div class="alert">⚠️ Celui qui doit s'écarter le fait <strong>ample et tôt</strong>. Le navire privilégié maintient route et vitesse.</div>
+<ul>
+<li><strong>R.13 Rattrapant</strong> : Tout navire en rattrapant un autre s'écarte, quelle que soit sa catégorie</li>
+<li><strong>R.14 Bout-au-bout</strong> : Routes directement opposées → chacun vire à <strong>tribord</strong></li>
+<li><strong>R.15 Croisement</strong> : Le navire qui voit l'autre sur son <strong>tribord</strong> s'écarte</li>
+<li><strong>R.16</strong> : Le navire devant s'écarter le fait amplement et tôt</li>
+<li><strong>R.17</strong> : Le navire privilégié maintient route et vitesse</li>
+</ul>
+<div class="navd"><svg viewBox="0 0 260 85" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="85" rx="6" fill="#eef6ff"/><text x="130" y="12" text-anchor="middle" font-size="9.5" fill="#0d2137" font-weight="bold">R.14 — Routes opposées : chacun vire à TRIBORD</text><polygon points="16,36 16,52 55,44" fill="#2980b9"/><text x="34" y="31" text-anchor="middle" font-size="10" fill="#1a4a7a" font-weight="bold">A →</text><polygon points="244,36 244,52 205,44" fill="#2980b9"/><text x="226" y="31" text-anchor="middle" font-size="10" fill="#1a4a7a" font-weight="bold">← B</text><circle cx="130" cy="44" r="7" fill="none" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="3,2"/><line x1="55" y1="44" x2="123" y2="44" stroke="#bbb" stroke-width="1" stroke-dasharray="4,3"/><line x1="205" y1="44" x2="137" y2="44" stroke="#bbb" stroke-width="1" stroke-dasharray="4,3"/><path d="M55,44 C86,44 94,62 96,73" stroke="#2980b9" stroke-width="2.5" fill="none"/><polygon points="92,72 102,68 97,78" fill="#2980b9"/><path d="M205,44 C174,44 166,26 164,15" stroke="#2980b9" stroke-width="2.5" fill="none"/><polygon points="160,16 170,12 165,22" fill="#2980b9"/><text x="77" y="80" text-anchor="middle" font-size="8" fill="#2980b9">A vire à tribord ↙</text><text x="183" y="80" text-anchor="middle" font-size="8" fill="#2980b9">B vire à tribord ↗</text></svg></div>
+<div class="navd"><svg viewBox="0 0 260 160" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="160" rx="6" fill="#eef6ff"/><text x="130" y="12" text-anchor="middle" font-size="9.5" fill="#0d2137" font-weight="bold">R.15 — Croisement : A voit B à tribord → A s'écarte</text><polygon points="143,138 163,138 153,110" fill="#27ae60"/><text x="183" y="130" font-size="10" fill="#1e8449" font-weight="bold">B ↑</text><text x="183" y="142" font-size="8" fill="#1e8449">Stand on</text><line x1="153" y1="110" x2="153" y2="22" stroke="#27ae60" stroke-width="2"/><polygon points="149,23 157,23 153,13" fill="#27ae60"/><polygon points="16,75 16,91 55,83" fill="#e74c3c"/><text x="34" y="70" text-anchor="middle" font-size="10" fill="#c0392b" font-weight="bold">A →</text><line x1="55" y1="83" x2="248" y2="83" stroke="#e74c3c" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/><path d="M55,83 C90,83 118,102 126,128" stroke="#e74c3c" stroke-width="2.5" fill="none"/><polygon points="122,127 132,123 127,133" fill="#e74c3c"/><line x1="55" y1="83" x2="153" y2="83" stroke="#f39c12" stroke-width="1.5" stroke-dasharray="3,2"/><text x="104" y="77" text-anchor="middle" font-size="8" fill="#d35400">tribord de A</text><rect x="4" y="145" width="252" height="13" rx="3" fill="rgba(231,76,60,0.1)"/><text x="130" y="154" text-anchor="middle" font-size="9" fill="#c0392b" font-weight="bold">A passe derrière B — B maintient route</text></svg></div>
+<div class="navd"><svg viewBox="0 0 260 85" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="85" rx="6" fill="#eef6ff"/><text x="130" y="12" text-anchor="middle" font-size="9.5" fill="#0d2137" font-weight="bold">R.13 — Rattrapant : B doit toujours s'écarter</text><path d="M152,44 L112,20 A56,56 0 0,0 112,68 Z" fill="rgba(231,76,60,0.12)"/><text x="96" y="42" text-anchor="middle" font-size="7.5" fill="#c0392b">zone</text><text x="96" y="52" text-anchor="middle" font-size="7.5" fill="#c0392b">arrière</text><polygon points="152,34 152,54 197,44" fill="#27ae60"/><text x="174" y="29" text-anchor="middle" font-size="10" fill="#1e8449" font-weight="bold">A</text><line x1="197" y1="44" x2="252" y2="44" stroke="#27ae60" stroke-width="2"/><polygon points="249,40 260,44 249,48" fill="#27ae60"/><polygon points="52,34 52,54 97,44" fill="#e74c3c"/><text x="74" y="29" text-anchor="middle" font-size="10" fill="#c0392b" font-weight="bold">B</text><path d="M97,44 C116,44 134,22 156,20" stroke="#e74c3c" stroke-width="2" fill="none" stroke-dasharray="5,3"/><polygon points="153,16 163,14 158,24" fill="#e74c3c" opacity="0.8"/><text x="130" y="77" text-anchor="middle" font-size="8.5" fill="#c0392b">Quelle que soit la catégorie de B — il s'écarte toujours</text></svg></div>
+<h3>Règle 18 — Hiérarchie des navires</h3>
+<p>Du moins prioritaire au plus prioritaire :</p>
+<ol>
+<li>Navire à moteur → cède à tous</li>
+<li>Navire à voile</li>
+<li>Navire en train de pêcher</li>
+<li>Navire à capacité de manœuvre restreinte (CMR)</li>
+<li>Navire non maîtrisé → priorité absolue</li>
+</ol>
+<div class="navd"><svg viewBox="0 0 260 125" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="125" rx="6" fill="#f8f9fa"/><text x="130" y="12" text-anchor="middle" font-size="9.5" fill="#0d2137" font-weight="bold">Priorité croissante ↑ — le moteur cède à tout</text><rect x="4" y="102" width="252" height="18" rx="3" fill="#2980b9"/><text x="130" y="114" text-anchor="middle" font-size="9.5" fill="white" font-weight="bold">⚓ Navire à moteur → cède à tous</text><rect x="22" y="82" width="216" height="18" rx="3" fill="#8e44ad"/><text x="130" y="94" text-anchor="middle" font-size="9.5" fill="white" font-weight="bold">⛵ Navire à voile</text><rect x="42" y="62" width="176" height="18" rx="3" fill="#e67e22"/><text x="130" y="74" text-anchor="middle" font-size="9.5" fill="white" font-weight="bold">🎣 En train de pêcher</text><rect x="62" y="42" width="136" height="18" rx="3" fill="#e74c3c"/><text x="130" y="54" text-anchor="middle" font-size="9" fill="white" font-weight="bold">⚠ Manœuvre restreinte (CMR)</text><rect x="82" y="18" width="96" height="22" rx="3" fill="#922b21"/><text x="130" y="29" text-anchor="middle" font-size="9" fill="white" font-weight="bold">⛔ Non maîtrisé</text><text x="130" y="38" text-anchor="middle" font-size="8" fill="white">Priorité absolue</text></svg></div>
+<div class="info">💡 Mnémotechnique : <strong>"Moteur Voile Pêche CMR Non-maîtrisé"</strong><br>Le navire à moteur est dernier dans la hiérarchie.</div>
+<h3>Signaux sonores</h3>
+<ul>
+<li><strong>1 son court</strong> : Je vire à tribord</li>
+<li><strong>2 sons courts</strong> : Je vire à bâbord</li>
+<li><strong>3 sons courts</strong> : Je bats en arrière</li>
+<li><strong>≥ 5 sons courts</strong> : Signal de doute / danger</li>
+<li><strong>1 son long / 2 min</strong> : Navire à moteur en route (brume)</li>
+<li><strong>2 longs + 1 court</strong> : Navire à voile (brume)</li>
+</ul>`,
+
+"r-bal":`
+<h3>Principe — Région A (Europe, Afrique, Australie, Asie)</h3>
+<div class="info">📌 Le sens conventionnel = <strong>du large vers le port</strong>, ou dans le sens des aiguilles d'une montre autour des côtes.</div>
+<h3>Marques latérales (bords du chenal)</h3>
+<div class="buoys">
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="5" r="4" fill="#ff6b6b"/><line x1="28" y1="9" x2="28" y2="28" stroke="#888" stroke-width="1.5"/><rect x="16" y="17" width="24" height="13" fill="#e74c3c"/><ellipse cx="28" cy="30" rx="15" ry="4.5" fill="#c0392b"/><rect x="13" y="30" width="30" height="36" fill="#e74c3c"/><ellipse cx="28" cy="66" rx="15" ry="4.5" fill="#c0392b"/><path d="M4,70 Q16,66 28,70 Q40,74 52,70" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#e74c3c" font-weight="bold">BÂBORD</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Rouge · Cyl.</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">■ Voyant</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#555">Fl.R pair</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="5" r="4" fill="#77dd77"/><line x1="28" y1="9" x2="28" y2="22" stroke="#888" stroke-width="1.5"/><polygon points="28,12 40,26 16,26" fill="#27ae60"/><polygon points="16,26 10,66 46,66 40,26" fill="#27ae60"/><ellipse cx="28" cy="26" rx="12" ry="3.5" fill="#1e8449"/><ellipse cx="28" cy="66" rx="18" ry="5" fill="#1e8449"/><path d="M4,70 Q16,66 28,70 Q40,74 52,70" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#27ae60" font-weight="bold">TRIBORD</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Vert · Cône</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">△ Voyant</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#555">Fl.G impair</text></svg></div>
+</div>
+<div class="alert">⚠️ En <strong>Région B</strong> (Amériques, Pacifique) rouge et vert sont <strong>inversés</strong> !</div>
+<h3>Marques cardinales (passer du côté indiqué)</h3>
+<div class="buoys">
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="4" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="18" stroke="#888" stroke-width="1.5"/><polygon points="28,8 37,18 19,18" fill="#111"/><polygon points="28,20 37,30 19,30" fill="#111"/><ellipse cx="28" cy="30" rx="13" ry="4" fill="#222"/><rect x="15" y="30" width="26" height="18" fill="#111"/><rect x="15" y="48" width="26" height="18" fill="#f1c40f"/><ellipse cx="28" cy="66" rx="13" ry="4" fill="#d4ac0d"/><path d="M4,68 Q16,64 28,68 Q40,72 52,68" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#111" font-weight="bold">NORD ▲▲</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Noir/Jaune</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Feu Q/VQ</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">→ Passer N</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="4" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="18" stroke="#888" stroke-width="1.5"/><polygon points="19,18 37,18 28,28" fill="#111"/><polygon points="19,30 37,30 28,40" fill="#111"/><ellipse cx="28" cy="40" rx="13" ry="3.5" fill="#d4ac0d"/><rect x="15" y="40" width="26" height="12" fill="#f1c40f"/><rect x="15" y="52" width="26" height="14" fill="#111"/><ellipse cx="28" cy="66" rx="13" ry="4" fill="#222"/><path d="M4,68 Q16,64 28,68 Q40,72 52,68" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#111" font-weight="bold">SUD ▼▼</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Jaune/Noir</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Q(6)+LFl</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">→ Passer S</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="4" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="17" stroke="#888" stroke-width="1.5"/><polygon points="28,8 37,18 19,18" fill="#111"/><polygon points="19,18 37,18 28,28" fill="#111"/><ellipse cx="28" cy="28" rx="13" ry="4" fill="#222"/><rect x="15" y="28" width="26" height="12" fill="#111"/><rect x="15" y="40" width="26" height="12" fill="#f1c40f"/><rect x="15" y="52" width="26" height="14" fill="#111"/><ellipse cx="28" cy="66" rx="13" ry="4" fill="#222"/><path d="M4,68 Q16,64 28,68 Q40,72 52,68" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#111" font-weight="bold">EST ◆</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Noir-J-Noir</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Q(3) 3 éclats</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">→ Passer E</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="4" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="17" stroke="#888" stroke-width="1.5"/><polygon points="19,17 37,17 28,27" fill="#111"/><polygon points="28,27 37,37 19,37" fill="#111"/><ellipse cx="28" cy="37" rx="13" ry="4" fill="#d4ac0d"/><rect x="15" y="37" width="26" height="10" fill="#f1c40f"/><rect x="15" y="47" width="26" height="10" fill="#111"/><rect x="15" y="57" width="26" height="9" fill="#f1c40f"/><ellipse cx="28" cy="66" rx="13" ry="4" fill="#d4ac0d"/><path d="M4,68 Q16,64 28,68 Q40,72 52,68" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8.5" fill="#111" font-weight="bold">OUEST ⧖</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">J-Noir-J</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Q(9) 9 éclats</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">→ Passer O</text></svg></div>
+</div>
+<div class="info">💡 Feux : <strong>N</strong> = continu · <strong>S</strong> = 6 éclats · <strong>E</strong> = 3 lettres = 3 éclats · <strong>O</strong> = 9 lettres (OCCIDENTE) = 9 éclats</div>
+<div class="info">💡 Voyants cardinaux : imaginer une <strong>boussole sur les cônes</strong> — Nord pointe vers le haut ▲▲, Sud pointe vers le bas ▼▼.</div>
+<h3>Autres marques</h3>
+<div class="buoys">
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="3.5" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="20" stroke="#888" stroke-width="1.5"/><circle cx="28" cy="14" r="7" fill="#111"/><circle cx="28" cy="26" r="7" fill="#111"/><rect x="13" y="33" width="30" height="8" fill="#111" rx="1"/><rect x="13" y="41" width="30" height="8" fill="#e74c3c"/><rect x="13" y="49" width="30" height="8" fill="#111"/><rect x="13" y="57" width="30" height="9" fill="#e74c3c" rx="1"/><path d="M4,69 Q16,65 28,69 Q40,73 52,69" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8" fill="#111" font-weight="bold">DANGER</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">ISOLÉ ●●</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Noir+Rouge</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">Fl(2) blanc</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="3.5" fill="white" stroke="#ccc" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="19" stroke="#888" stroke-width="1.5"/><circle cx="28" cy="15" r="8" fill="#e74c3c"/><rect x="13" y="23" width="30" height="43" rx="4" fill="white" stroke="#e74c3c" stroke-width="0.5"/><rect x="13" y="23" width="10" height="43" rx="3" fill="#e74c3c"/><rect x="33" y="23" width="10" height="43" rx="3" fill="#e74c3c"/><path d="M4,69 Q16,65 28,69 Q40,73 52,69" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8" fill="#e74c3c" font-weight="bold">EAUX</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">SAINES ●</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">R+Blanc</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">Iso/Mo.A</text></svg></div>
+<div class="buoy-item"><svg viewBox="0 0 56 120" xmlns="http://www.w3.org/2000/svg" style="width:56px;height:120px"><circle cx="28" cy="4" r="3.5" fill="#f1c40f" stroke="#d4ac0d" stroke-width="1"/><line x1="28" y1="8" x2="28" y2="19" stroke="#888" stroke-width="1.5"/><line x1="18" y1="11" x2="38" y2="27" stroke="#f1c40f" stroke-width="4" stroke-linecap="round"/><line x1="38" y1="11" x2="18" y2="27" stroke="#f1c40f" stroke-width="4" stroke-linecap="round"/><rect x="15" y="27" width="26" height="39" rx="4" fill="#f1c40f"/><ellipse cx="28" cy="27" rx="13" ry="4" fill="#d4ac0d"/><ellipse cx="28" cy="66" rx="13" ry="4" fill="#d4ac0d"/><path d="M4,68 Q16,64 28,68 Q40,72 52,68" stroke="#64b5f6" stroke-width="2" fill="none"/><text x="28" y="82" text-anchor="middle" font-size="8" fill="#d35400" font-weight="bold">SPÉCIALE</text><text x="28" y="92" text-anchor="middle" font-size="7.5" fill="#666">Jaune · ✕</text><text x="28" y="101" text-anchor="middle" font-size="7.5" fill="#666">Feu jaune</text><text x="28" y="111" text-anchor="middle" font-size="7.5" fill="#444">Zone spéc.</text></svg></div>
+</div>`,
+
+"r-feux":`
+<h3>Abréviations des caractères de feux</h3>
+<table class="ft">
+<tr><th>Code</th><th>Nom</th><th>Description</th></tr>
+<tr><td class="fc">F</td><td>Fixe</td><td>Lumière continue ininterrompue</td></tr>
+<tr><td class="fc">Fl</td><td>Éclat</td><td>Éclat &lt; 0,5 s ; obscurité &gt; lumière</td></tr>
+<tr><td class="fc">LFl</td><td>Long éclat</td><td>Éclat ≥ 2 secondes</td></tr>
+<tr><td class="fc">Q</td><td>Scintillant</td><td>50–79 éclats / min</td></tr>
+<tr><td class="fc">VQ</td><td>Scint. rapide</td><td>80–159 éclats / min</td></tr>
+<tr><td class="fc">Oc</td><td>Occulté</td><td>Lumière &gt; durée obscurité</td></tr>
+<tr><td class="fc">Iso</td><td>Isophase</td><td>Durée lumière = durée obscurité</td></tr>
+<tr><td class="fc">Mo(X)</td><td>Morse</td><td>Lettre X en code morse</td></tr>
+<tr><td class="fc">Al</td><td>Alternant</td><td>Couleurs alternées (ex: Al WR)</td></tr>
+</table>
+<h3>Couleurs des feux</h3>
+<table class="ft">
+<tr><th>Code</th><th>Couleur</th></tr>
+<tr><td class="fc">W</td><td>Blanc — par défaut si absent</td></tr>
+<tr><td class="fc">R</td><td>Rouge</td></tr>
+<tr><td class="fc">G</td><td>Vert (Green)</td></tr>
+<tr><td class="fc">Y</td><td>Jaune</td></tr>
+<tr><td class="fc">Bu</td><td>Bleu</td></tr>
+</table>
+<h3>Lire une fiche SHOM</h3>
+<div class="info">Exemple : <strong class="fc">Fl(3)G.10s25m10M</strong><br><br>
+<strong>Fl(3)</strong> = 3 éclats groupés<br>
+<strong>G</strong> = couleur verte<br>
+<strong>10s</strong> = période totale 10 secondes<br>
+<strong>25m</strong> = hauteur 25 mètres<br>
+<strong>10M</strong> = portée nominale 10 milles nautiques</div>
+<h3>Feux des navires (RIPAM)</h3>
+<p><strong>Navire à moteur en route :</strong></p>
+<ul>
+<li>Feu de tête de mât avant : blanc 225°</li>
+<li>2ème feu de mât : blanc 225° (plus haut et arrière)</li>
+<li>Feu bâbord : rouge 112,5°</li>
+<li>Feu tribord : vert 112,5°</li>
+<li>Feu de poupe : blanc 135°</li>
+</ul>
+<p><strong>Navire à voile en route :</strong></p>
+<ul>
+<li>Feux de côtés rouge + vert</li>
+<li>Feu de poupe blanc 135°</li>
+<li>Ou lanterne tricolore en tête de mât</li>
+</ul>
+<p><strong>Navire au mouillage :</strong> 1 feu blanc tout horizon (< 50m)</p>
+<div class="navd"><svg viewBox="0 0 260 210" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="210" rx="8" fill="#0a1628"/><!-- PORT rouge 112.5° --><path d="M130,105 L210,105 A80,80 0 0,0 99,31 Z" fill="rgba(220,50,50,0.45)"/><!-- TRIBORD vert 112.5° --><path d="M130,105 L210,105 A80,80 0 0,1 99,179 Z" fill="rgba(50,180,80,0.45)"/><!-- POUPE blanc 135° --><path d="M130,105 L99,31 A80,80 0 0,0 99,179 Z" fill="rgba(255,255,255,0.15)"/><!-- Feu de mât (couche jaune pâle sur 225°) --><path d="M130,105 L210,105 A80,80 0 0,0 99,31 Z" fill="rgba(255,255,180,0.08)"/><path d="M130,105 L210,105 A80,80 0 0,1 99,179 Z" fill="rgba(255,255,180,0.08)"/><!-- Navire (vue de dessus, cap à droite) --><ellipse cx="118" cy="105" rx="42" ry="16" fill="#2c4a6e"/><polygon points="160,98 186,105 160,112" fill="#1e3560"/><!-- Labels --><text x="186" y="55" font-size="9.5" fill="#ffaaaa" text-anchor="middle" font-weight="bold">PORT</text><text x="186" y="66" font-size="8.5" fill="#ff9999" text-anchor="middle">Rouge 112,5°</text><text x="186" y="158" font-size="9.5" fill="#aaffaa" text-anchor="middle" font-weight="bold">TRIBORD</text><text x="186" y="169" font-size="8.5" fill="#99ee99" text-anchor="middle">Vert 112,5°</text><text x="235" y="102" font-size="9" fill="white" text-anchor="middle">→</text><text x="235" y="113" font-size="8" fill="#aaa" text-anchor="middle">Avant</text><text x="26" y="102" font-size="8.5" fill="#cccccc" text-anchor="middle">Blanc</text><text x="26" y="113" font-size="8.5" fill="#cccccc" text-anchor="middle">135°</text><text x="130" y="196" text-anchor="middle" font-size="9" fill="#ffffaa" font-weight="bold">Feu de mât : blanc 225° (couvre port + tribord)</text></svg></div>
+<div class="alert">⚠️ Secteurs de feux de phares : <strong>rouge</strong> = eaux dangereuses · <strong>blanc</strong> = zone sûre · <strong>vert</strong> = passe</div>`,
+
+"r-naut":`
+<h3>Avant de partir — Consulter</h3>
+<ul>
+<li><strong>AVURNAV</strong> : Avis urgents aux navigateurs (Marine Nationale)</li>
+<li><strong>AVISO SHOM</strong> : Modifications permanentes des cartes marines</li>
+<li><strong>Météo Marine</strong> : tél. <strong>3250</strong>, VHF CH 63/79/80 selon zone, app Météo France</li>
+<li><strong>Zones réglementées</strong> : zones militaires, ZMR, cantonnements pêche</li>
+</ul>
+<h3>Contacts d'urgence</h3>
+<ul>
+<li><strong>VHF CH 16</strong> : canal de veille et détresse — écoute permanente obligatoire</li>
+<li><strong>196</strong> : SAMU Maritime / Secours en mer (France)</li>
+<li><strong>CROSS</strong> : Surveillance et sauvetage — sur CH 16</li>
+<li><strong>3250</strong> : Météo France</li>
+</ul>
+<h3>Signal MAYDAY</h3>
+<div class="danger">Sur VHF CH 16 :<br><br>
+<strong>"MAYDAY MAYDAY MAYDAY<br>
+Ici [nom navire] [nom navire] [nom navire]<br>
+MAYDAY [nom navire]<br>
+Position : [lat/lon ou amers]<br>
+Nature détresse : [naufrage/feu/blessé…]<br>
+Personnes à bord : [nombre]<br>
+Terminé."</strong></div>
+<h3>Signaux de détresse visuels</h3>
+<ul>
+<li><strong>Fusées rouges parachutes</strong> : nuit, portée 10 milles</li>
+<li><strong>Feux rouges à main</strong> : nuit et jour</li>
+<li><strong>Fumigène orange</strong> : de jour uniquement</li>
+<li><strong>Miroir de signalisation</strong> : de jour, vers hélicoptère / avion</li>
+<li><strong>EPIRB 406 MHz</strong> : balise satellitaire — activer en dernier recours</li>
+</ul>
+<h3>Force de vent — Beaufort simplifié</h3>
+<table class="ft">
+<tr><th>Force</th><th>Vent</th><th>État mer</th></tr>
+<tr><td>0–3</td><td>0–10 kt</td><td>Calme à peu agitée</td></tr>
+<tr><td>4</td><td>11–16 kt</td><td>Agitée — acceptable côtier</td></tr>
+<tr><td>5</td><td>17–21 kt</td><td>Forte — déconseillé côtier</td></tr>
+<tr><td>6</td><td>22–27 kt</td><td>Très forte — rester à quai</td></tr>
+<tr><td>7+</td><td>&gt;28 kt</td><td>Tempête — DANGER</td></tr>
+</table>`,
+
+"r-flu":`
+<div class="navd"><svg viewBox="0 0 260 96" xmlns="http://www.w3.org/2000/svg"><rect width="260" height="96" rx="6" fill="#f8f9fa"/><text x="130" y="13" text-anchor="middle" font-size="9.5" fill="#0d2137" font-weight="bold">Types de panneaux de signalisation fluviale</text><!-- Interdiction (cercle rouge) --><circle cx="50" cy="50" r="28" fill="white" stroke="#e74c3c" stroke-width="3.5"/><line x1="30" y1="30" x2="70" y2="70" stroke="#e74c3c" stroke-width="4.5" stroke-linecap="round"/><line x1="70" y1="30" x2="30" y2="70" stroke="#e74c3c" stroke-width="4.5" stroke-linecap="round"/><text x="50" y="88" text-anchor="middle" font-size="9" fill="#c0392b" font-weight="bold">INTERDICTION</text><!-- Obligation (cercle bleu) --><circle cx="130" cy="50" r="28" fill="#2980b9"/><polygon points="130,28 149,58 111,58" fill="white"/><text x="130" y="88" text-anchor="middle" font-size="9" fill="#2980b9" font-weight="bold">OBLIGATION</text><!-- Restriction (cadre jaune) --><rect x="184" y="22" width="56" height="56" rx="8" fill="white" stroke="#f1c40f" stroke-width="3.5"/><text x="212" y="59" text-anchor="middle" font-size="28" fill="#e67e22" font-weight="bold">8</text><text x="212" y="88" text-anchor="middle" font-size="9" fill="#e67e22" font-weight="bold">RESTRICTION</text></svg></div>
+<h3>Panneaux d'interdiction (fond rouge)</h3>
+<ul>
+<li><strong>A.1</strong> — Rond rouge : Passage interdit à tous les bâtiments</li>
+<li><strong>A.2</strong> — Croix rouge : Croisement et dépassement interdits</li>
+<li><strong>A.4</strong> — Barre rouge horizontale : Défense de s'arrêter côté indiqué</li>
+<li><strong>A.5</strong> — Barre rouge ondulée : Défense de créer un sillage</li>
+<li><strong>A.8</strong> — Ancre rouge : Défense d'ancrer</li>
+<li><strong>A.9</strong> — Ancre barrée : Défense d'ancrer et de laisser traîner câbles / chaînes</li>
+<li><strong>A.12</strong> — Baignade rouge barrée : Passage interdit aux petites embarcations</li>
+</ul>
+<h3>Panneaux d'obligation (fond bleu)</h3>
+<ul>
+<li><strong>B.1</strong> — Flèche bleue : Suivre la direction indiquée</li>
+<li><strong>B.2</strong> — Flèche droite : Passer à <strong>tribord</strong> (droite)</li>
+<li><strong>B.3</strong> — Flèche gauche : Passer à <strong>bâbord</strong> (gauche)</li>
+<li><strong>B.4</strong> — Deux flèches opposées : S'écarter du bâtiment venant en sens inverse</li>
+<li><strong>B.5</strong> — Canal sens unique : Voie à sens unique dans le sens de la flèche</li>
+<li><strong>B.7</strong> — Cordage bleu : Amarrage obligatoire</li>
+<li><strong>B.8 / B.9</strong> — Flèches bâbord / tribord : Amarrage obligatoire côté indiqué</li>
+<li><strong>B.10</strong> — Klaxon bleu : Signal sonore obligatoire avant le virage</li>
+<li><strong>B.11</strong> — Radio bleue : Radiotéléphonie obligatoire</li>
+</ul>
+<h3>Restrictions et limitations (fond jaune)</h3>
+<ul>
+<li>Limitation de vitesse (chiffre en km/h)</li>
+<li>Limitation tirant d'eau (profondeur max)</li>
+<li>Limitation tirant d'air (hauteur max — attention aux ponts !)</li>
+<li>Limitation de largeur (beam max)</li>
+</ul>
+<div class="alert">⚠️ En cas de crue, les panneaux <strong>noirs temporaires</strong> sont prioritaires sur tous les autres.</div>
+<h3>Marques latérales fluviales (CEVNI)</h3>
+<div class="bg">
+<div class="bc b-r"><div style="font-size:1.4rem">🔴</div><div class="bn">BÂBORD</div><div class="bd">Rouge · Cylindrique<br>Laisser à GAUCHE<br>(en remontant)</div></div>
+<div class="bc b-g"><div style="font-size:1.4rem">🟢</div><div class="bn">TRIBORD</div><div class="bd">Vert · Conique<br>Laisser à DROITE<br>(en remontant)</div></div>
+</div>
+<div class="info">📌 Même convention qu'en mer (Région A) : rouge = bâbord, vert = tribord dans le sens de la remontée.</div>
+<h3>Règles de navigation fluviale (CEVNI)</h3>
+<ul>
+<li><strong>Priorité à la descente</strong> : bâtiment descendant prioritaire sur le montant</li>
+<li><strong>Tribord obligatoire</strong> sauf indication contraire</li>
+<li><strong>Croisement tribord à tribord</strong> (passer à droite)</li>
+<li><strong>Dépassement à bâbord</strong> par défaut (gauche du dépassé)</li>
+<li><strong>Pavillon / feu bleu</strong> = "je veux être dépassé à tribord" (signal du navire rattrapé)</li>
+</ul>`,
+
+"r-ecl":`
+<h3>Signaux lumineux des écluses</h3>
+<div class="navd"><svg viewBox="0 0 290 118" xmlns="http://www.w3.org/2000/svg"><rect width="290" height="118" rx="6" fill="#111827"/><!-- Panneau 1: Rouge seul --><rect x="4" y="18" width="50" height="66" rx="5" fill="#1f2937"/><circle cx="29" cy="37" r="11" fill="#e74c3c"/><circle cx="29" cy="57" r="11" fill="#374151"/><circle cx="29" cy="76" r="8" fill="#374151"/><text x="29" y="94" text-anchor="middle" font-size="6.5" fill="#ff9999">ATTENDRE</text><!-- Panneau 2: Rouge+Vert --><rect x="60" y="18" width="50" height="66" rx="5" fill="#1f2937"/><circle cx="85" cy="37" r="11" fill="#e74c3c"/><circle cx="85" cy="57" r="11" fill="#27ae60"/><circle cx="85" cy="76" r="8" fill="#374151"/><text x="85" y="94" text-anchor="middle" font-size="6.5" fill="#aaa">PRÉPARER</text><!-- Panneau 3: Vert fixe --><rect x="116" y="18" width="50" height="66" rx="5" fill="#1f2937"/><circle cx="141" cy="37" r="11" fill="#374151"/><circle cx="141" cy="57" r="11" fill="#27ae60"/><circle cx="141" cy="76" r="8" fill="#374151"/><text x="141" y="94" text-anchor="middle" font-size="6.5" fill="#99ff99">ENTRER</text><!-- Panneau 4: Vert clignotant --><rect x="172" y="18" width="50" height="66" rx="5" fill="#1f2937"/><circle cx="197" cy="37" r="11" fill="#374151"/><circle cx="197" cy="57" r="11" fill="#2ecc71"/><text x="210" y="54" font-size="10" fill="#77ff77">✦</text><circle cx="197" cy="76" r="8" fill="#374151"/><text x="197" y="94" text-anchor="middle" font-size="6.5" fill="#99ff99">POSTE</text><!-- Panneau 5: Blanc --><rect x="228" y="18" width="50" height="66" rx="5" fill="#1f2937"/><circle cx="253" cy="37" r="11" fill="#e5e7eb"/><circle cx="253" cy="57" r="11" fill="#374151"/><circle cx="253" cy="76" r="8" fill="#374151"/><text x="253" y="94" text-anchor="middle" font-size="6.5" fill="#eee">SORTIR</text><text x="145" y="112" text-anchor="middle" font-size="7.5" fill="#9ca3af">Toujours attendre le signal — respecter l'ordre de l'éclusier</text></svg></div>
+<table class="ft">
+<tr><th>Signal</th><th>Signification</th></tr>
+<tr><td>🔴 Rouge fixe</td><td>Attendre — entrée interdite</td></tr>
+<tr><td>🔴🟢 Rouge + Vert</td><td>Préparez-vous (mise en eau / vidange)</td></tr>
+<tr><td>🟢 Vert fixe</td><td>Entrer — moteur à puissance réduite</td></tr>
+<tr><td>🟢 Vert clignotant</td><td>Entrer et prendre son poste</td></tr>
+<tr><td>⚪ Blanc / Bleu</td><td>Sortir côté aval — éclusage terminé</td></tr>
+</table>
+<h3>Procédure d'éclusage</h3>
+<ol>
+<li><strong>Attendre</strong> le feu vert à distance de sécurité</li>
+<li><strong>Entrer lentement</strong>, moteur au ralenti, sans remous</li>
+<li><strong>Se positionner</strong> côté indiqué (souvent bâbord / quai éclusier)</li>
+<li><strong>Passer les amarres</strong> dans les anneaux flottants ou crochets</li>
+<li><strong>NE PAS bloquer</strong> les amarres — les tenir à la main ou en boucle lâche<br>
+(le niveau peut varier de plusieurs mètres !)</li>
+<li><strong>Pare-battages en place</strong> — le navire travaille contre le quai</li>
+<li><strong>Couper le moteur</strong> si l'éclusier le demande</li>
+<li><strong>Attendre</strong> le signal de sortie</li>
+<li><strong>Sortir lentement</strong>, sans accélération brusque</li>
+</ol>
+<div class="alert">⚠️ Amarres bloquées lors du remplissage = navire arraché ou coulé ! Toujours coulissantes.</div>
+<h3>Conseils pratiques</h3>
+<ul>
+<li>Pare-battages prêts <strong>avant</strong> d'entrer dans le sas</li>
+<li>Au moins 2 équipiers sur le pont (avant + arrière)</li>
+<li>Ne jamais s'amarrer à un <strong>bollard fixe</strong> pendant le remplissage</li>
+<li>VHF CH 10 pour contact avec l'éclusier (sauf indication locale)</li>
+<li>En cas de problème : klaxon ou appel à l'éclusier immédiatement</li>
+</ul>
+<h3>Tirant d'air — Ponts</h3>
+<p>= Hauteur maximale de votre navire au-dessus de la ligne de flottaison.</p>
+<ul>
+<li>La hauteur indiquée sur les cartes est pour l'<strong>étiage</strong> (niveau bas)</li>
+<li>En crue, la hauteur disponible est <strong>réduite</strong></li>
+<li>Consulter les hauteurs d'eau du jour (VNF, application, éclusier)</li>
+</ul>
+<div class="danger">🚫 En cas de doute sur un pont : <strong>ne pas passer</strong> et contacter VNF. Un passage raté = avarie grave.</div>`
+};
+
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+let S = {out:null, hist:[]};
+
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem('nc2')||'{}');
+    S.out = d.out||null;
+    S.hist = d.hist||[];
+  }catch(e){}
+}
+function save(){
+  try{localStorage.setItem('nc2',JSON.stringify(S));}catch(e){}
+}
+
+// ════════════════════════════════════════════════
+// TAB
+// ════════════════════════════════════════════════
+function goTab(t){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+t).classList.add('on');
+  document.getElementById('nb-'+t).classList.add('on');
+  document.getElementById('scroll').scrollTop=0;
+}
+
+// ════════════════════════════════════════════════
+// OUTING
+// ════════════════════════════════════════════════
+function totalItems(type){
+  return CL[type].sections.reduce((s,sec)=>s+sec.items.length,0);
+}
+function countChecked(){
+  if(!S.out)return 0;
+  return Object.values(S.out.ck).filter(Boolean).length;
+}
+
+function startOut(type){
+  if(S.out){
+    if(!confirm('Une sortie est en cours. Terminer et démarrer une nouvelle ?'))return;
+    endOut(false);
+  }
+  const cl=CL[type];
+  S.out={
+    id:Date.now(),type,title:cl.title,emoji:cl.emoji,
+    date:new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    ck:{},total:totalItems(type)
+  };
+  save();renderAll();goTab('chk');
+  toast('Sortie '+cl.title+' lancée !');
+}
+
+function toggleItem(id){
+  if(!S.out)return;
+  S.out.ck[id]=!S.out.ck[id];
+  save();renderChk();renderHome();
+}
+
+function endOut(archive=true){
+  if(!S.out)return;
+  if(archive){
+    S.hist.unshift({...S.out,final:countChecked(),
+      endDate:new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
+    });
+    if(S.hist.length>20)S.hist=S.hist.slice(0,20);
+  }
+  S.out=null;save();renderAll();toast('Sortie terminée ✓');
+}
+
+function confirmEnd(){
+  if(confirm('Terminer la sortie et l\'archiver dans l\'historique ?'))endOut(true);
+}
+
+// ════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════
+function renderAll(){renderHome();renderChk();renderHist();}
+
+function renderHome(){
+  const b=document.getElementById('act-banner');
+  if(!S.out){b.innerHTML='';return;}
+  const n=countChecked(),tot=S.out.total,pct=Math.round(n/tot*100);
+  b.innerHTML=`<div class="abanner">
+    <div>
+      <div class="al">Sortie en cours</div>
+      <div class="at">${S.out.emoji} ${S.out.title}</div>
+      <div class="ad">Départ : ${S.out.date}</div>
+      <div class="pb" style="width:130px"><div class="pf" style="width:${pct}%"></div></div>
+      <div class="pt">${n}/${tot} vérifiés</div>
+    </div>
+    <div>
+      <button class="abb" onclick="goTab('chk')">Checklist</button>
+      <button class="abb red" onclick="confirmEnd()">Terminer</button>
+    </div>
+  </div>`;
+}
+
+function renderChk(){
+  const c=document.getElementById('chk-body');
+  if(!S.out){
+    c.innerHTML='<div class="empty"><div class="ei">📋</div><p>Lancez une sortie depuis l\'accueil<br>pour afficher la checklist</p></div>';
+    return;
+  }
+  const cl=CL[S.out.type],n=countChecked(),tot=S.out.total,pct=Math.round(n/tot*100);
+  let h=`<div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <div><div style="font-size:.98rem;font-weight:700">${S.out.emoji} ${S.out.title}</div>
+      <div style="font-size:.7rem;color:var(--muted)">${S.out.date}</div></div>
+      <div style="font-size:1.5rem;font-weight:800;color:${n===tot?'var(--green)':'var(--sky)'}">${pct}%</div>
+    </div>
+    <div class="pb"><div class="pf" style="width:${pct}%"></div></div>
+    <div class="pt">${n} / ${tot} points vérifiés</div>
+  </div>`;
+  if(n===tot)h+=`<div class="done"><div class="di">🎉</div><h2>Checklist complète !</h2><p>Tous les points vérifiés. Bonne navigation !</p></div>`;
+  cl.sections.forEach((sec,i)=>{
+    const sc=sec.items.filter(it=>S.out.ck[it.id]).length;
+    h+=`<div class="card" style="padding:0;overflow:hidden">
+      <div class="sh" style="padding:11px 14px" onclick="togSec('s${i}')">
+        <div class="st">${sec.title}</div>
+        <div class="sc">${sc}/${sec.items.length}</div>
+        <div class="sv o" id="sv-s${i}">▶</div>
+      </div>
+      <div class="si o" id="si-s${i}" style="padding:0 14px 6px">`;
+    sec.items.forEach(it=>{
+      const ck=!!S.out.ck[it.id];
+      h+=`<div class="ci${ck?' ck':''}${it.m?' mand':''}" onclick="toggleItem('${it.id}')">
+        <div class="cb"></div><div class="cl">${it.t}</div>
+      </div>`;
+    });
+    h+=`</div></div>`;
+  });
+  h+=`<div style="margin-top:8px"><button class="btn btn-r" onclick="confirmEnd()">Terminer &amp; Archiver la sortie</button></div><div style="height:20px"></div>`;
+  c.innerHTML=h;
+}
+
+function togSec(id){
+  const si=document.getElementById('si-'+id),sv=document.getElementById('sv-'+id);
+  if(si){const o=si.classList.toggle('o');if(sv)sv.classList.toggle('o',o);}
+}
+
+function renderHist(){
+  const h=document.getElementById('hist');
+  if(!S.hist.length){
+    h.innerHTML='<div class="empty" style="padding:20px"><div class="ei" style="font-size:2rem">🗓️</div><p>Aucune sortie enregistrée</p></div>';
+    return;
+  }
+  h.innerHTML=S.hist.map(o=>{
+    const pct=Math.round(o.final/o.total*100);
+    const col=pct===100?'var(--green)':pct>50?'var(--gold)':'var(--coral)';
+    return`<div class="hi">
+      <div class="ht ${o.type}">${o.emoji}</div>
+      <div class="hti"><div class="hn">${o.title}</div><div class="hd">${o.date}</div></div>
+      <div style="font-size:.8rem;font-weight:700;color:${col}">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// FICHES
+// ════════════════════════════════════════════════
+function togRef(hdr){
+  const body=hdr.nextElementSibling,chev=hdr.querySelector('.rv');
+  const o=body.classList.toggle('o');
+  if(chev)chev.classList.toggle('o',o);
+}
+
+function injectRefs(){
+  Object.entries(REFS).forEach(([id,html])=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=html;
+  });
+}
+
+// ════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════
+let tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════
+load();injectRefs();renderAll();
+</script>
+</body>
+</html>
